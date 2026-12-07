@@ -10,7 +10,7 @@ Two tree-sitter grammars, DataWeave and RAML, with Rust and Node.js bindings.
 
 ## Local setup
 
-You need Rust 1.85 or later, a C compiler (`gcc` or `clang`), and Node.js 24. From the repository root, install the dev dependencies and the tree-sitter CLI version CI uses, without changing `package.json`:
+You need Rust 1.85 or later, a C compiler (`gcc` or `clang`), and Node.js 26. From the repository root, install the dev dependencies and the tree-sitter CLI version CI uses, without changing `package.json`:
 
 ```bash
 npm install --no-save tree-sitter-cli@0.27.2
