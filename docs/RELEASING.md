@@ -20,7 +20,7 @@ The npm packages ship prebuilt native addons for Linux and Windows and the gener
 
 Both grammar packages release together, so gala sees one app whose version is the workspace version. Every file that states the version is written in the release commit, so the tag carries exactly what `Release` publishes, and the regenerated parsers keep the Verify drift check passing on the release commit. `tools/release-versions.mjs` fails a pull request that lets any of those files drift from the workspace version.
 
-A release publishes both packages. A published version number cannot be reused on crates.io or npm, so check the plan before promoting: `go run github.com/alfpricot/gala/cmd/gala@v0.3.1 plan` is read-only.
+A release publishes both packages. A published version number cannot be reused on crates.io or npm, so check the plan before promoting: `go run github.com/alfpricot/gala/cmd/gala@v1.0.0 plan` is read-only.
 
 ## What the Release workflow does
 
