@@ -145,7 +145,7 @@ jobs:
           npm pack --dry-run --workspace=dataweave --workspace=raml
 
   prebuild:
-    name: Prebuild ${{ matrix.grammar }} native addon (${{ matrix.os }})
+    name: Prebuild native addon
     needs: verify
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -186,7 +186,7 @@ jobs:
           if-no-files-found: error
 
   publish-crate:
-    name: Publish ${{ matrix.grammar }} to crates.io
+    name: Publish to crates.io
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -225,7 +225,7 @@ jobs:
           esac
 
   publish-npm:
-    name: Publish ${{ matrix.grammar }} to ${{ matrix.registry }}
+    name: Publish the npm package
     needs: [verify, prebuild]
     # A prebuild failure on one platform is not fatal: node-gyp-build falls back
     # to a source build where no prebuild matches. Waiting for `prebuild`
