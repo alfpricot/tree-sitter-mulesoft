@@ -10,13 +10,13 @@ Two tree-sitter grammars, DataWeave and RAML, with Rust and Node.js bindings.
 
 ## Local setup
 
-You need Rust 1.85 or later, a C compiler (`gcc` or `clang`), and Node.js 26. From the repository root, install the dev dependencies and the tree-sitter CLI version CI uses, without changing `package.json`:
+You need Rust 1.85 or later, a C compiler (`gcc` or `clang`), and Node.js 26 (the version in `.nvmrc`). From the repository root, install the dev dependencies and the tree-sitter CLI version CI uses, without changing `package.json`:
 
 ```bash
 npm install --no-save tree-sitter-cli@0.27.2
 ```
 
-Each package's `install` script (`node-gyp-build`) uses a prebuilt native addon when one exists and otherwise compiles the addon with `node-gyp`, which needs a C++ toolchain; an install on a machine without one fails at that step.
+Each package's `install` script (`node-gyp-build`) uses a prebuilt native addon when one exists and otherwise compiles the addon with `node-gyp`, which needs a C++ toolchain. An install on a machine without one fails at that step.
 
 The generated parser files (`src/parser.c`, `src/grammar.json`, and `src/node-types.json`) are committed for each grammar. Regenerate and commit their diffs after changing either `grammar.js`. A failed generation leaves the previous parser in place, so verify that the command succeeds before trusting a test result.
 
@@ -46,7 +46,7 @@ cd ../raml && npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter test && 
 
 `dataweave/test/corpus/` and `raml/test/corpus/` contain focused tree assertions. The fixtures in each `test/fixtures/` are larger real-shaped samples and must parse without `ERROR` or `MISSING` nodes.
 
-JavaScript lint and format (each package's `grammar.js`, `test/*.mjs`, and `bindings/node/*.js`). oxlint and oxfmt are installed once at the repository root and configured by the root `.oxlintrc.json` and `.oxfmtrc.json`. The root scripts cover both packages and `tools/*.mjs`, and each package also has its own `lint`, `format`, and `format:check` scripts that can be run from inside `dataweave/` or `raml/` and point at the root configs.
+JavaScript lint and format cover each package's `grammar.js` and `bindings/node/*.js`, plus the scripts in `tools/`. oxlint and oxfmt are installed once at the repository root and read the root `.oxlintrc.json` and `.oxfmtrc.json`. The root scripts cover both packages. Each package also has its own `lint`, `format`, and `format:check` scripts that you can run from inside `dataweave/` or `raml/`.
 
 ```bash
 npm run lint
@@ -54,7 +54,14 @@ npm run format:check
 npm run format
 ```
 
-CI also builds and tests the Node.js bindings on Linux and Windows, which a local run on another platform does not cover.
+Release script tests, and the check that every version file carries the same version:
+
+```bash
+node --test tools/*.test.mjs
+node tools/release-versions.mjs
+```
+
+CI also does a few things a local run usually skips. It compiles the RAML scanner with warnings as errors and runs `raml/test/scanner_test.c` under AddressSanitizer and UndefinedBehaviorSanitizer. It checks the contents of both crates and both npm packages. It installs the packed npm packages and tests them on Linux and Windows, which a local run on another platform does not cover.
 
 ## Pull requests
 
