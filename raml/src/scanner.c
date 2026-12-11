@@ -277,8 +277,8 @@ static inline void flush(Scanner *scanner) {
 }
 
 static inline void pop_ind(Scanner *scanner) {
-    array_pop(&scanner->ind_len_stk);
-    array_pop(&scanner->ind_typ_stk);
+    (void)array_pop(&scanner->ind_len_stk);
+    (void)array_pop(&scanner->ind_typ_stk);
 }
 
 static inline void push_ind(Scanner *scanner, int16_t typ, int16_t len) {
@@ -792,7 +792,6 @@ static bool scn_blk_str_cnt(Scanner *scanner, TSLexer *lexer, TSSymbol result_sy
 }
 
 static char scn_pln_cnt(Scanner *scanner, TSLexer *lexer, bool (*is_plain_safe)(int32_t)) {
-    bool is_cur_wsp = is_wsp(scanner->cur_chr);
     bool is_cur_saf = is_plain_safe(scanner->cur_chr);
     bool is_lka_wsp = is_wsp(lexer->lookahead);
     bool is_lka_saf = is_plain_safe(lexer->lookahead);
@@ -815,7 +814,6 @@ static char scn_pln_cnt(Scanner *scanner, TSLexer *lexer, bool (*is_plain_safe)(
                 break;
             }
 
-            is_cur_wsp = is_lka_wsp;
             is_cur_saf = is_lka_saf;
             is_lka_wsp = is_wsp(lexer->lookahead);
             is_lka_saf = is_plain_safe(lexer->lookahead);
