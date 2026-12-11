@@ -32,9 +32,9 @@ cd ../raml && npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter generate
 Rust formatting, lints, and tests:
 
 ```bash
-CC=gcc CXX=g++ cargo fmt --check
-CC=gcc CXX=g++ cargo clippy --all-targets -- -D warnings
-CC=gcc CXX=g++ cargo test
+CC=gcc CXX=g++ cargo fmt --all --check
+CC=gcc CXX=g++ cargo clippy --workspace --all-targets -- -D warnings
+CC=gcc CXX=g++ cargo test --workspace
 ```
 
 Corpus suites, plus a refresh of each node-kind snapshot after a grammar change:
@@ -46,7 +46,7 @@ cd ../raml && npx --yes --package=tree-sitter-cli@0.27.2 -- tree-sitter test && 
 
 `dataweave/test/corpus/` and `raml/test/corpus/` contain focused tree assertions. The fixtures in each `test/fixtures/` are larger real-shaped samples and must parse without `ERROR` or `MISSING` nodes.
 
-JavaScript lint and format cover each package's `grammar.js` and `bindings/node/*.js`, plus the scripts in `tools/`. oxlint and oxfmt are installed once at the repository root and read the root `.oxlintrc.json` and `.oxfmtrc.json`. The root scripts cover both packages. Each package also has its own `lint`, `format`, and `format:check` scripts that you can run from inside `dataweave/` or `raml/`.
+JavaScript lint and format cover each package's `grammar.js` and `bindings/node/*.js`, plus the scripts in `tools/`. oxlint, oxfmt, and TypeScript are installed once at the repository root and read the root `.oxlintrc.json`, `.oxfmtrc.json`, and `tsconfig.json`; `npm run lint` runs oxlint and then `tsc -p tsconfig.json`, which type-checks the Node bindings and the `tools/` scripts. The root scripts cover both packages. Each package also has its own `lint`, `format`, and `format:check` scripts that you can run from inside `dataweave/` or `raml/`.
 
 ```bash
 npm run lint
@@ -54,14 +54,15 @@ npm run format:check
 npm run format
 ```
 
-Release script tests, and the check that every version file carries the same version:
+The version, package-contents, and release checks come from the shared actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools). With a clone of it next to this repository, the same checks run locally from each grammar directory:
 
 ```bash
-node --test tools/*.test.mjs
-node tools/release-versions.mjs
+cd dataweave
+node ../../tree-sitter-tools/scripts/ci-policy.mjs versions
+node ../../tree-sitter-tools/scripts/package-check.mjs
 ```
 
-CI also does a few things a local run usually skips. It compiles the RAML scanner with warnings as errors and runs `raml/test/scanner_test.c` under AddressSanitizer and UndefinedBehaviorSanitizer. It checks the contents of both crates and both npm packages. It installs the packed npm packages and tests them on Linux and Windows, which a local run on another platform does not cover.
+CI also does a few things a local run usually skips. It compiles the RAML scanner with warnings as errors, runs `raml/test/scanner_test.c` under AddressSanitizer and UndefinedBehaviorSanitizer, and fuzzes the RAML grammar with `tree-sitter fuzz` when the scanner changes. It builds both crates at their declared minimum Rust version. It installs the packed npm packages and tests them on Linux, and on Windows when the change touches what the Windows addon build sees, which a local run on another platform does not cover.
 
 ## Pull requests
 
@@ -71,6 +72,15 @@ CI also does a few things a local run usually skips. It compiles the RAML scanne
 - Add a corpus case or fixture coverage for each new construct.
 - Keep Rust formatting and clippy clean.
 - Link the issue the pull request resolves in its description.
+
+## Releases
+
+Releases are cut by gala from the Conventional Commit history when `dev` is promoted to `main`; do not bump versions or edit `CHANGELOG.md` by hand. The version lives in both crates' `Cargo.toml`, every `package.json`, and every `tree-sitter.json`, and a release bumps all of them and regenerates both parsers in the release commit. [docs/RELEASING.md](docs/RELEASING.md) has the full procedure. Publishing needs this repository setup:
+
+- Two environments, `release` and `publish`.
+- The `RELEASE_DEPLOY_KEY` secret in the `release` environment (not at repository level), with a matching write deploy key that is a bypass actor on the `main` and `dev` rulesets and the `v*` tag ruleset. The `Gala release` workflow runs in that environment and passes the key only to the step that runs gala.
+- A trusted publisher on crates.io for `tree-sitter-dataweave` and for `tree-sitter-raml`, and on npm for the `tree-sitter-dataweave` and `tree-sitter-raml` packages, each naming this repository, the workflow file `release.yml`, and the environment `publish`. The `Release` workflow exchanges the job's OIDC token for short-lived publish credentials, so the current workflow reads no `CARGO_REGISTRY_TOKEN` or `NPM_TOKEN` secret. GitHub Packages uses the workflow's own token.
+- Keep the `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN` repository secrets while a tag cut before this layout (v1.0.2 and earlier) may still need a re-run: the `release.yml` stored in each of those tags reads both. Delete them once no such tag can need one.
 
 ## Documentation
 

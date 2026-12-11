@@ -4,6 +4,3 @@ members = [
   "dataweave",
   "raml",
 ]
-
-[workspace.package]
-version = "1.0.2"
