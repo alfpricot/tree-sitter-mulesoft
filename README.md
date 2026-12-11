@@ -3,6 +3,8 @@
 [![Verify](https://github.com/alfpricot/tree-sitter-mulesoft/actions/workflows/verify.yml/badge.svg?branch=dev)](https://github.com/alfpricot/tree-sitter-mulesoft/actions/workflows/verify.yml)
 [![crates.io: tree-sitter-dataweave](https://img.shields.io/crates/v/tree-sitter-dataweave?label=tree-sitter-dataweave)](https://crates.io/crates/tree-sitter-dataweave)
 [![crates.io: tree-sitter-raml](https://img.shields.io/crates/v/tree-sitter-raml?label=tree-sitter-raml)](https://crates.io/crates/tree-sitter-raml)
+[![npm: tree-sitter-dataweave](https://img.shields.io/npm/v/tree-sitter-dataweave?label=tree-sitter-dataweave)](https://www.npmjs.com/package/tree-sitter-dataweave)
+[![npm: tree-sitter-raml](https://img.shields.io/npm/v/tree-sitter-raml?label=tree-sitter-raml)](https://www.npmjs.com/package/tree-sitter-raml)
 
 Two [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammars for MuleSoft file formats, kept in one repository and released together: DataWeave (`.dwl`), the transformation and mapping language, and RAML (`.raml`), the RESTful API Modeling Language. Each grammar ships as a Rust crate and a Node.js package with the generated C parser, so an editor, linter, or code-analysis tool can parse these files without MuleSoft's own tooling.
 
@@ -16,20 +18,20 @@ Two [tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammars for MuleS
 Rust:
 
 ```bash
-cargo add tree-sitter-dataweave tree-sitter-raml
+cargo add tree-sitter tree-sitter-dataweave tree-sitter-raml
 ```
 
 Node.js:
 
 ```bash
-npm install tree-sitter-dataweave tree-sitter-raml
+npm install tree-sitter tree-sitter-dataweave tree-sitter-raml
 ```
 
 ### Requirements
 
-- Rust 1.85 or later (the `rust-version` in each crate's `Cargo.toml`).
-- Node.js with the `tree-sitter` package version 0.25 or later, which each npm package lists as an optional peer dependency.
-- The npm packages ship prebuilt native addons for Linux and Windows. On another platform, installation compiles the addon from source with `node-gyp`, which needs a C toolchain.
+- Rust 1.85 or later (the `rust-version` in each crate's `Cargo.toml`). The crates are tested against `tree-sitter` 0.26 and 0.27.
+- Node.js 24 or later, with the `tree-sitter` package 0.25 (`^0.25.0`), which each npm package lists as an optional peer dependency.
+- The npm packages ship prebuilt Node-API addons for x64 Linux and x64 Windows. On another platform, installation compiles the addon from source with `node-gyp`, which needs a C and C++ toolchain.
 
 ## Usage
 
@@ -39,8 +41,12 @@ Rust:
 use tree_sitter::Parser;
 
 let mut parser = Parser::new();
-parser.set_language(&tree_sitter_dataweave::LANGUAGE.into())?;
-let tree = parser.parse("%dw 2.0\noutput application/json\n---\n{ key: 'value' }", None)?;
+parser
+    .set_language(&tree_sitter_dataweave::LANGUAGE.into())
+    .expect("Error loading DataWeave parser");
+let tree = parser
+    .parse("%dw 2.0\noutput application/json\n---\n{ key: 'value' }", None)
+    .unwrap();
 ```
 
 Node.js:
