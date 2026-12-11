@@ -27,6 +27,8 @@ Node.js:
 npm install tree-sitter tree-sitter-dataweave tree-sitter-raml
 ```
 
+Each [GitHub Release](https://github.com/alfpricot/tree-sitter-mulesoft/releases) also carries a WASM build of each grammar (`tree-sitter-dataweave.wasm`, `tree-sitter-raml.wasm`) for `web-tree-sitter`, starting with the first release after v1.0.2.
+
 ### Requirements
 
 - Rust 1.85 or later (the `rust-version` in each crate's `Cargo.toml`). The crates are tested against `tree-sitter` 0.26 and 0.27.

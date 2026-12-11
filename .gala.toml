@@ -1,13 +1,16 @@
 # Both grammar packages (dataweave, raml) release in lockstep under one
 # v<version> tag, so this is a single "app". The root Cargo.toml is a virtual
-# workspace whose [workspace.package] version both crates inherit; gala's cargo
-# manager bumps that version and writes the same version into every
-# package.json and tree-sitter.json listed below. The postBump hook then
+# workspace with no version of its own: each crate states the release version
+# in its own [package] table, which is what the shared release checks read.
+# With manager = "none", gala takes the version from the tags and the version
+# files below, the first of which stands in for the manifest, and writes the
+# release version into every one of them: both crates' Cargo.toml, every
+# package.json, and every tree-sitter.json. The postBump hook then
 # regenerates both parsers, which embed the tree-sitter.json version, so the
 # release commit is exactly what release.yml publishes. No lockfile is
 # committed in this repository, so there is none for gala to refresh.
 kind = "app"
-manager = "cargo"
+manager = "none"
 # release.yml publishes to the registries and creates the GitHub Release.
 publish = false
 githubRelease = false
@@ -26,6 +29,14 @@ postBumpPaths = [
   "raml/src/grammar.json",
   "raml/src/node-types.json",
 ]
+
+[[versionFile]]
+path = "dataweave/Cargo.toml"
+key = "package.version"
+
+[[versionFile]]
+path = "raml/Cargo.toml"
+key = "package.version"
 
 [[versionFile]]
 path = "package.json"
