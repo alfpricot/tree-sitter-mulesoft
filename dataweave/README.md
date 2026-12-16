@@ -12,6 +12,17 @@ Tree-sitter grammar for MuleSoft DataWeave (`.dwl`).
 - Lambda literals `(x) -> expr`, anonymous parameters (`$`, `$$`), and infix calls.
 - Structural types (`%type`, object types, union/intersection types), type annotations on `var`, type parameters on `fun` and `type` (`fun id<T>(x: T): T`), and applied generic types such as `Box<String>`.
 
+## Installation
+
+```bash
+cargo add tree-sitter-dataweave
+npm install tree-sitter-dataweave
+pip install tree-sitter-dataweave
+go get github.com/alfpricot/tree-sitter-mulesoft@latest
+```
+
+The Go package is `github.com/alfpricot/tree-sitter-mulesoft/dataweave/bindings/go`. The Python package and Go bindings are available starting with the first release after v1.0.2. The [repository README](https://github.com/alfpricot/tree-sitter-mulesoft#readme) has the requirements and usage.
+
 ## License
 
 MIT

@@ -5,10 +5,11 @@
 # With manager = "none", gala takes the version from the tags and the version
 # files below, the first of which stands in for the manifest, and writes the
 # release version into every one of them: both crates' Cargo.toml, every
-# package.json, and every tree-sitter.json. The postBump hook then
-# regenerates both parsers, which embed the tree-sitter.json version, so the
-# release commit is exactly what release.yml publishes. No lockfile is
-# committed in this repository, so there is none for gala to refresh.
+# package.json, every tree-sitter.json, and both pyproject.toml files. The
+# postBump hook then regenerates both parsers, which embed the
+# tree-sitter.json version, so the release commit is exactly what release.yml
+# publishes. No lockfile is committed in this repository, so there is none for
+# gala to refresh.
 kind = "app"
 manager = "none"
 # release.yml publishes to the registries and creates the GitHub Release.
@@ -61,3 +62,19 @@ key = "version"
 [[versionFile]]
 path = "raml/tree-sitter.json"
 key = "metadata.version"
+
+[[versionFile]]
+path = "dataweave/pyproject.toml"
+key = "project.version"
+
+[[versionFile]]
+path = "raml/pyproject.toml"
+key = "project.version"
+
+# The root Go module is tagged with the app's own v<version> tag. Declaring
+# it makes gala refuse a release that crosses a major version while go.mod's
+# module path lacks the matching /v<major> suffix, since the module proxy
+# rejects such a tag. Rename the module, its imports, and the README path in
+# the pull request that makes the breaking change.
+[[goModule]]
+path = "."
