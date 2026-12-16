@@ -18,9 +18,12 @@
 #                      the lowest tree-sitter version tested and the latest,
 #                      and, when a path a crate builds from changes, at the
 #                      declared minimum Rust version), build and test the
-#                      packed Node packages (on Windows too when the change
-#                      calls for it, on every push to main, and on every
-#                      manual run), check the crate and npm package
+#                      Go bindings, build and test the packed Node packages
+#                      (on Windows too when the change calls for it, on every
+#                      push to main, and on every manual run), build and test
+#                      the Python packages when a path they use changes (and
+#                      their wheels when the Python build changes or the pull
+#                      request targets main), check the crate and npm package
 #                      contents, validate the PR title, scan the working
 #                      tree and Git history for secrets, and lint
 #                      workflow/YAML files. Draft pull requests skip the
@@ -79,6 +82,8 @@ jobs:
       rust: ${{ steps.plan.outputs.rust }}
       scanner: ${{ steps.plan.outputs.scanner }}
       windows: ${{ steps.plan.outputs.windows }}
+      python: ${{ steps.plan.outputs.python }}
+      wheels: ${{ steps.plan.outputs.wheels }}
     env:
       GITLEAKS_VERSION: '8.30.1'
       ACTIONLINT_VERSION: '1.7.12'
@@ -173,12 +178,12 @@ jobs:
 
       # gala refuses to plan a release when the version files disagree;
       # failing here catches the drift on the pull request instead of on main.
-      - name: Check the DataWeave Cargo.toml, package.json, and tree-sitter.json agree
+      - name: Check the DataWeave Cargo.toml, package.json, tree-sitter.json, and pyproject.toml agree
         uses: alfpricot/tree-sitter-tools/actions/versions@v1
         with:
           working-directory: dataweave
 
-      - name: Check the RAML Cargo.toml, package.json, and tree-sitter.json agree
+      - name: Check the RAML Cargo.toml, package.json, tree-sitter.json, and pyproject.toml agree
         uses: alfpricot/tree-sitter-tools/actions/versions@v1
         with:
           working-directory: raml
@@ -253,14 +258,29 @@ jobs:
           RUST: ${{ steps.paths.outputs.rust }}
           SCANNER: ${{ steps.paths.outputs.scanner }} ${{ steps.paths-raml.outputs.scanner }}
           WINDOWS: ${{ steps.paths.outputs.windows }} ${{ steps.paths-dataweave.outputs.windows }} ${{ steps.paths-raml.outputs.windows }}
+          # The root has no pyproject.toml, so only the grammar plans report
+          # these. They cannot see a root workflow change: the root `scanner`
+          # output stands for a change to this file (the root has no scanner),
+          # and release.yml is compared below.
+          PYTHON: ${{ steps.paths-dataweave.outputs.python }} ${{ steps.paths-raml.outputs.python }} ${{ steps.paths.outputs.scanner }}
+          WHEELS: ${{ steps.paths-dataweave.outputs.wheels }} ${{ steps.paths-raml.outputs.wheels }} ${{ steps.paths.outputs.scanner }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           any() { case " $1 " in *' true '*) echo true ;; *) echo false ;; esac; }
+          release_changed=false
+          if [ "$BUILD" = true ] && [ -n "$BASE_SHA" ]; then
+            changed=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" -- .github/workflows/release.yml)
+            if [ -n "$changed" ]; then release_changed=true; fi
+          fi
           {
             echo "build=$BUILD"
             echo "rust=$RUST"
             echo "scanner=$(any "$SCANNER")"
             echo "windows=$(any "$WINDOWS")"
+            echo "python=$(any "$PYTHON")"
+            echo "wheels=$(any "$WHEELS $release_changed")"
           } | tee -a "$GITHUB_OUTPUT"
 
   pr-title:
@@ -391,6 +411,24 @@ jobs:
 
       - name: Cargo build & test
         run: cargo test --workspace
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # go.mod declares the oldest Go release this module supports and
+          # carries no toolchain line, so this installs that release and the
+          # test below builds on the declared minimum rather than a newer one.
+          go-version-file: go.mod
+          # cgo does not track the parser sources bindings/go includes from
+          # each src/, so a restored build cache could test an old parser.
+          cache: false
+
+      - name: Test the Go binding
+        # local: fail rather than download a newer toolchain, which would
+        # hide a use of a feature newer than the declared minimum.
+        env:
+          GOTOOLCHAIN: local
+        run: go test ./dataweave/bindings/go ./raml/bindings/go
 
       - name: Verify DataWeave package contents
         uses: alfpricot/tree-sitter-tools/actions/package-check@v1
@@ -548,11 +586,80 @@ jobs:
           npm --prefix node_modules/tree-sitter-dataweave test
           npm --prefix node_modules/tree-sitter-raml test
 
+  python-binding:
+    name: Python binding build/test
+    needs: changes
+    if: github.event.pull_request.draft != true && needs.changes.outputs.build == 'true' && needs.changes.outputs.python == 'true'
+    # The newest release, plus the declared floor (requires-python) when the
+    # wheel job, which builds and tests cp311, is not running.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(needs.changes.outputs.wheels == 'true' && '["3.15"]' || '["3.11", "3.15"]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Installing from the sdist shows the published archive carries every
+      # file the extension compiles from. Each grammar's tests run on their
+      # own: both directories name the module test_binding.
+      - name: Build the source distributions, install them, and test
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --quiet build
+          for grammar in dataweave raml; do
+            python -m build --sdist --outdir "$RUNNER_TEMP/dist-$grammar" "$grammar"
+          done
+          python -m pip install --disable-pip-version-check --quiet "$RUNNER_TEMP"/dist-*/*.tar.gz 'tree-sitter~=0.25' pytest
+          for grammar in dataweave raml; do
+            python -m pytest "$grammar/bindings/python/tests"
+          done
+
+  # The same build release.yml runs, before there is a tag to spend on it.
+  python-wheels:
+    name: Python wheels
+    needs: changes
+    if: github.event.pull_request.draft != true && needs.changes.outputs.build == 'true' && needs.changes.outputs.wheels == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and test the DataWeave wheels
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        with:
+          package-dir: dataweave
+        env:
+          CIBW_ARCHS: auto64
+
+      - name: Build and test the RAML wheels
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        with:
+          package-dir: raml
+        env:
+          CIBW_ARCHS: auto64
+
   ci:
     # A dispatched run must report as `Verify` too: it is how a
     # GITHUB_TOKEN-pushed branch satisfies the required check.
     name: ${{ github.event_name == 'push' && 'Verify (push)' || 'Verify' }}
-    needs: [changes, verify, msrv, min-tree-sitter, node-binding, pr-title]
+    needs: [changes, verify, msrv, min-tree-sitter, node-binding, python-binding, python-wheels, pr-title]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

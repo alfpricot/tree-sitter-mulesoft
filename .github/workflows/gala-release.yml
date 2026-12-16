@@ -11,8 +11,8 @@
 #                      Commits since the latest tag and writes the next
 #                      version into both crates' Cargo.toml, so both grammars
 #                      release together under one version and one v-prefixed
-#                      tag. It also writes it into every package.json and
-#                      tree-sitter.json,
+#                      tag. It also writes it into every package.json,
+#                      tree-sitter.json, and pyproject.toml,
 #                      regenerates both parsers (they embed the
 #                      tree-sitter.json version), writes the CHANGELOG.md
 #                      entry, commits it (the commit body carries the skip-ci
