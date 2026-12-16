@@ -12,8 +12,10 @@ test('can load grammar and parse a document', async () => {
   assert.equal(tree.rootNode.hasError, false);
   assert.ok(Array.isArray(language.nodeTypeInfo));
   assert.ok(language.nodeTypeInfo.some((node) => node.named && node.type === tree.rootNode.type));
-  assert.ok(language.HIGHLIGHTS_QUERY.length > 0);
-  assert.doesNotThrow(() => new Parser.Query(language, language.HIGHLIGHTS_QUERY));
+  assert.ok(/** @type {string} */ (language.HIGHLIGHTS_QUERY).length > 0);
+  assert.doesNotThrow(
+    () => new Parser.Query(language, /** @type {string} */ (language.HIGHLIGHTS_QUERY)),
+  );
 });
 
 test('exports the raml language name', async () => {

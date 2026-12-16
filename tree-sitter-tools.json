@@ -1,0 +1,15 @@
+{
+  "buildPaths": [
+    "dataweave/grammar.js",
+    "dataweave/src/",
+    "dataweave/queries/",
+    "dataweave/Cargo.toml",
+    "dataweave/bindings/rust/",
+    "raml/grammar.js",
+    "raml/src/",
+    "raml/queries/",
+    "raml/Cargo.toml",
+    "raml/bindings/rust/"
+  ],
+  "jobs": { "min-tree-sitter": "rust" }
+}

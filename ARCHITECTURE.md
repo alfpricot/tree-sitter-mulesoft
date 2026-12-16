@@ -18,7 +18,7 @@ The RAML grammar, built on YAML syntax. In addition to the generated parser it c
 
 ### [tools](tools/)
 
-Two Node.js scripts. `release-versions.mjs` (with its test) checks that the root `Cargo.toml`'s `[workspace.package]` version, which both crates inherit, matches the root and grammar `package.json` files and every `tree-sitter.json`, and, given a tag, that they all carry the tag's version. `Verify` runs it on every pull request and `release.yml` runs it before publishing. `generate-node-kinds.mjs` writes each grammar's `test/node-kinds.txt` snapshot from its `src/node-types.json`.
+`generate-node-kinds.mjs` writes each grammar's `test/node-kinds.txt` snapshot from its `src/node-types.json`. The version, package-contents, and release checks are not kept here: the workflows call the shared composite actions in [alfpricot/tree-sitter-tools](https://github.com/alfpricot/tree-sitter-tools) at its moving `v1` tag, once per grammar directory.
 
 ### [.github/workflows](.github/workflows/)
 
@@ -26,9 +26,9 @@ The automation described in the next sections.
 
 ### Root files
 
-`tree-sitter.json` declares both grammars to the tree-sitter CLI (name, scope, file types, highlight query). `Cargo.toml` is the Rust workspace with members `dataweave` and `raml`; its `[workspace.package]` version is the one both crates inherit.
+`tree-sitter.json` declares both grammars to the tree-sitter CLI (name, scope, file types, highlight query). `Cargo.toml` is the Rust workspace with members `dataweave` and `raml`; it has no version of its own, and each crate states the release version in its own `[package]` table, which is what the shared release checks read.
 
-`package.json` is the private npm workspace root. It holds the shared oxlint, oxfmt, and tree-sitter CLI dev dependencies, and gala keeps its version equal to the workspace version. `.oxlintrc.json` and `.oxfmtrc.json` configure the lint and format tools for both grammars. `.gala.toml` configures version and changelog calculation.
+`package.json` is the private npm workspace root. It holds the shared oxlint, oxfmt, TypeScript, and tree-sitter CLI dev dependencies, and gala keeps its version equal to the grammars' version. `.oxlintrc.json` and `.oxfmtrc.json` configure the lint and format tools for both grammars, and `tsconfig.json` type-checks the Node bindings and the `tools/` scripts. `.gala.toml` configures version and changelog calculation. `tree-sitter-tools.json` tells the shared `changes` action which grammar paths the crates build from and adds the `min-tree-sitter` job to the jobs the Verify roll-up may skip.
 
 ## External systems and data flow
 
@@ -36,28 +36,29 @@ The grammars read no external system at run time. A consumer hands source text t
 
 At build and release time the repository talks to these services:
 
-- **GitHub Actions** runs verification and the release workflows.
-- **crates.io** and **npmjs** receive the published packages.
+- **GitHub Actions** runs verification and the release workflows, which call the shared actions in `alfpricot/tree-sitter-tools`.
+- **crates.io** and **npmjs** receive the published packages through trusted publishing, so the repository stores no registry token.
 - **GitHub Packages** receives a copy of the npm packages scoped to the repository owner, and supplies the gala release tool to the release workflow.
 
 ## Build, test, release, and deploy
 
 The `Verify` workflow (`verify.yml`) runs on every pull request, on pushes to `dev` and `main`, and on manual runs. It:
 
-- checks the pull request title and scans the working tree and the Git history for secrets;
-- lints and format-checks the JavaScript sources, tests the release scripts, and checks that every version file agrees;
+- in its first job, `changes`, scans the working tree and the Git history for secrets with Gitleaks (`--redact`), lints the workflow files, validates every YAML file, checks that every tree-sitter CLI version pin matches and that every version file in both grammars and the root agrees, and plans which build jobs the change needs;
+- checks the pull request title;
+- lints, type-checks (`tsc -p tsconfig.json`), and format-checks the JavaScript sources;
 - regenerates both parsers and fails on drift in `parser.c`, `grammar.json`, `node-types.json`, and the node-kind snapshots;
-- compiles the RAML scanner with warnings as errors and runs its test under AddressSanitizer and UndefinedBehaviorSanitizer;
+- compiles the RAML scanner with warnings as errors, runs its test under AddressSanitizer and UndefinedBehaviorSanitizer, and runs `tree-sitter fuzz` on the RAML grammar when the scanner or the workflow changes;
 - runs the corpus tests, and parses every fixture and rejects `ERROR` or `MISSING` nodes;
-- runs `cargo fmt`, `clippy`, and `cargo test`, and builds the Rust crates against the lowest tested tree-sitter version (0.26) as well;
-- checks the contents of both crates and both npm packages, then installs the packed npm packages and tests them on Linux and Windows;
-- lints the workflow files, validates every YAML file, and checks that every tree-sitter CLI version pin matches.
+- runs `cargo fmt`, `clippy`, and `cargo test`, builds the Rust crates against the lowest tested tree-sitter version (0.26) as well, and, when a path a crate builds from changes, builds both crates at their declared minimum Rust version from a throwaway consumer project;
+- checks the contents of both crates and both npm packages with the shared `package-check` action, plus the RAML schema sources;
+- installs the packed npm packages and tests them on Linux, and on Windows too when the change touches what the Windows addon build sees, on every push to `main`, and on every manual run.
 
-A pull request that touches only the root `README.md`, `CONTRIBUTING.md`, or `SECURITY.md` skips the heavy jobs, and so does a draft pull request.
+The job plan comes from the shared `changes` action, run at the repository root (which sees root files such as the workflows and the workspace `Cargo.toml`, plus the grammar paths in `tree-sitter-tools.json`) and in each grammar directory (which sees its own scanner and Node binding paths); the workflow combines the three. A pull request that touches only markdown files at the root or under `docs/`, `NOTICE`, `CODEOWNERS`, or the Dependabot config skips the build jobs, and so does a draft pull request. A title or body edit skips them when the last completed Verify run for the same head succeeded. The final `Verify` job uses the shared `verify-result` action to require every job to succeed or be skipped as planned.
 
-`dev` is the default branch and `main` is the production branch. After each push to `main`, and on a manual run from `main`, `gala-release.yml` runs gala. gala bumps the `[workspace.package]` version and writes it into every `package.json` and `tree-sitter.json`, then regenerates both parsers (they embed the `tree-sitter.json` version) and writes `CHANGELOG.md`. It commits, tags `vMAJOR.MINOR.PATCH`, pushes over a deploy key, and fast-forwards `dev`.
+`dev` is the default branch and `main` is the production branch. After each push to `main`, and on a manual run from `main`, `gala-release.yml` runs gala in the `release` environment. gala writes the next version into both crates' `Cargo.toml` and every `package.json` and `tree-sitter.json`, then regenerates both parsers (they embed the `tree-sitter.json` version) and writes `CHANGELOG.md`. It commits, tags `vMAJOR.MINOR.PATCH`, pushes over the `RELEASE_DEPLOY_KEY` deploy key, and fast-forwards `dev`. Checkout keeps no credential, and only the step that runs gala receives the key.
 
-The workflow then dispatches `release.yml` on the tag. That workflow verifies the tag, builds native addons, publishes both packages to crates.io, npmjs, and GitHub Packages, and creates the GitHub Release. [docs/RELEASING.md](docs/RELEASING.md) has the step-by-step release procedure. `cache-cleanup.yml` deletes stale Actions caches on a daily schedule.
+The workflow then dispatches `release.yml` on the tag. That workflow resolves and verifies the tag with the shared release actions, builds native addons and a WASM build of each grammar, publishes both packages to crates.io, npmjs, and GitHub Packages, and creates the GitHub Release with the WASM builds and both node-kind snapshots attached. No registry publish runs unless every prebuild succeeded, so no registry gets a version the others lack. [docs/RELEASING.md](docs/RELEASING.md) has the step-by-step release procedure. `cache-cleanup.yml` deletes stale Actions caches on a daily schedule.
 
 Nothing in this repository is deployed to a server; the output is the published packages.
 
@@ -72,5 +73,5 @@ Nothing in this repository is deployed to a server; the output is the published 
 | `*/test/fixtures/` | Larger real-shaped sample files that must parse without error |
 | `*/test/node-kinds.txt` | Snapshot of node kinds and the types each field accepts, regenerated by `tools/generate-node-kinds.mjs` |
 | `*/bindings/rust/`, `*/bindings/node/` | Rust crate source and Node.js addon |
-| `tools/` | Release version check script and its tests, and the node-kind snapshot generator |
+| `tools/` | The node-kind snapshot generator |
 | `.github/workflows/` | Verification, release, and maintenance workflows |

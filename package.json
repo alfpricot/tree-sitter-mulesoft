@@ -15,7 +15,7 @@
     "test:dw": "cd dataweave && tree-sitter test",
     "test:raml": "cd raml && tree-sitter test",
     "node-kinds": "node tools/generate-node-kinds.mjs dataweave && node tools/generate-node-kinds.mjs raml",
-    "lint": "oxlint dataweave/grammar.js dataweave/bindings/node raml/grammar.js raml/bindings/node tools",
+    "lint": "oxlint dataweave/grammar.js dataweave/bindings/node raml/grammar.js raml/bindings/node tools && tsc -p tsconfig.json",
     "format": "oxfmt dataweave/grammar.js \"dataweave/bindings/node/*.js\" raml/grammar.js \"raml/bindings/node/*.js\" \"tools/*.mjs\"",
     "format:check": "oxfmt --check dataweave/grammar.js \"dataweave/bindings/node/*.js\" raml/grammar.js \"raml/bindings/node/*.js\" \"tools/*.mjs\""
   },
@@ -33,9 +33,11 @@
   },
   "homepage": "https://github.com/alfpricot/tree-sitter-mulesoft#readme",
   "devDependencies": {
+    "@types/node": "26.6.12",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "tree-sitter-cli": "0.27.2"
+    "tree-sitter-cli": "0.27.2",
+    "typescript": "7.0.2"
   },
   "allowScripts": {
     "tree-sitter-cli@0.27.2": true,

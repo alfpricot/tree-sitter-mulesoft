@@ -8,11 +8,11 @@
 #                      workflow_dispatch
 #  Purpose             Cuts a release when a promotion lands on main. gala
 #                      (configured in .gala.toml) reads the Conventional
-#                      Commits since the latest tag and bumps the root
-#                      Cargo.toml's [workspace.package] version, which both
-#                      crates inherit, so both grammars release together under
-#                      one version and one v-prefixed tag. It writes the same
-#                      version into every package.json and tree-sitter.json,
+#                      Commits since the latest tag and writes the next
+#                      version into both crates' Cargo.toml, so both grammars
+#                      release together under one version and one v-prefixed
+#                      tag. It also writes it into every package.json and
+#                      tree-sitter.json,
 #                      regenerates both parsers (they embed the
 #                      tree-sitter.json version), writes the CHANGELOG.md
 #                      entry, commits it (the commit body carries the skip-ci
@@ -24,7 +24,18 @@
 #                      this repo's rulesets require every change on main and
 #                      dev to land through a pull request and block creating
 #                      v* tags, and on a personal-account repository a deploy
-#                      key is the bypass actor available to a workflow.
+#                      key is the bypass actor available to a workflow. Only
+#                      the Release step is given the key: checkout keeps no
+#                      credential, so the dependency installs and the
+#                      tree-sitter CLI download find it neither on disk nor
+#                      in their environment. That step writes it to a
+#                      temporary file, removes the file on exit, and uses it
+#                      for pushes only. This is not full isolation: the
+#                      runner receives the job's secrets when the job starts,
+#                      so a malicious earlier step could still capture the
+#                      key, and commands gala runs inside the Release step
+#                      (parser regeneration) can reach it. The job runs in
+#                      the release environment, which holds the key.
 #
 #                      The skip-ci marker in the release commit body can also
 #                      suppress the tag-push trigger of release.yml, so when
@@ -56,6 +67,7 @@ env:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
+    environment: release
     # Job-level elevation: dispatching release.yml needs actions: write. The
     # git pushes authenticate with the deploy key, not the workflow token.
     permissions:
@@ -69,18 +81,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          # origin becomes an SSH remote authenticated by the deploy key, so
-          # gala's atomic push and dev sync use the ruleset bypass.
-          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          persist-credentials: false
       - name: Configure git identity
         # gala makes the release commit with the runner's git, which refuses
         # to commit without an identity.
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Install Rust toolchain
-        # gala's cargo manager runs cargo to read and bump the workspace version.
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch as of 2026-12-10; installs the current stable Rust (action itself publishes no version tags)
       - name: Set up Node.js
         # The postBump hook runs npm run build, which regenerates both parsers.
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -107,8 +114,23 @@ jobs:
         id: gala
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        # gala's atomic push and dev sync go over SSH with the deploy key, so
+        # they use the ruleset bypass. The host key is GitHub's published
+        # ed25519 key (https://api.github.com/meta).
         run: |
           set -euo pipefail
+          if [ -z "$RELEASE_DEPLOY_KEY" ]; then
+            echo "RELEASE_DEPLOY_KEY is empty" >&2
+            exit 1
+          fi
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/release-ssh.XXXXXX")
+          trap 'rm -rf "$ssh_dir"' EXIT
+          (umask 077 && printf '%s\n' "$RELEASE_DEPLOY_KEY" > "$ssh_dir/key")
+          unset RELEASE_DEPLOY_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i '$ssh_dir/key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$ssh_dir/known_hosts'"
+          git remote set-url --push origin "git@github.com:${GITHUB_REPOSITORY}.git"
           gala release
       - name: Dispatch the publish workflow for the new tag
         if: steps.gala.outputs.released == 'true'
