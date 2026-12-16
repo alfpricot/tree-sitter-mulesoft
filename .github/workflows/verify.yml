@@ -178,12 +178,12 @@ jobs:
 
       # gala refuses to plan a release when the version files disagree;
       # failing here catches the drift on the pull request instead of on main.
-      - name: Check the DataWeave Cargo.toml, package.json, and tree-sitter.json agree
+      - name: Check the DataWeave Cargo.toml, package.json, tree-sitter.json, and pyproject.toml agree
         uses: alfpricot/tree-sitter-tools/actions/versions@v1
         with:
           working-directory: dataweave
 
-      - name: Check the RAML Cargo.toml, package.json, and tree-sitter.json agree
+      - name: Check the RAML Cargo.toml, package.json, tree-sitter.json, and pyproject.toml agree
         uses: alfpricot/tree-sitter-tools/actions/versions@v1
         with:
           working-directory: raml
@@ -628,7 +628,7 @@ jobs:
   python-wheels:
     name: Python wheels
     needs: changes
-    if: github.event.pull_request.draft != true && needs.changes.outputs.wheels == 'true'
+    if: github.event.pull_request.draft != true && needs.changes.outputs.build == 'true' && needs.changes.outputs.wheels == 'true'
     strategy:
       fail-fast: false
       matrix:

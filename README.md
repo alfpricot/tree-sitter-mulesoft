@@ -27,11 +27,16 @@ Node.js:
 npm install tree-sitter tree-sitter-dataweave tree-sitter-raml
 ```
 
-Python and Go, available starting with the first release after v1.0.2:
+Go, available starting with the first release after v1.0.2:
 
 ```bash
-pip install tree-sitter tree-sitter-dataweave tree-sitter-raml
 go get github.com/alfpricot/tree-sitter-mulesoft@latest
+```
+
+Python. The packages are not on PyPI yet; until then, install from a checkout of this repository:
+
+```bash
+pip install './dataweave[core]' './raml[core]'
 ```
 
 Each [GitHub Release](https://github.com/alfpricot/tree-sitter-mulesoft/releases) also carries a WASM build of each grammar (`tree-sitter-dataweave.wasm`, `tree-sitter-raml.wasm`) for `web-tree-sitter`, starting with the first release after v1.0.2.
@@ -40,7 +45,7 @@ Each [GitHub Release](https://github.com/alfpricot/tree-sitter-mulesoft/releases
 
 - Rust 1.85 or later (the `rust-version` in each crate's `Cargo.toml`). The crates are tested against `tree-sitter` 0.26 and 0.27.
 - Node.js 24 or later, with the `tree-sitter` package 0.25 (`^0.25.0`), which each npm package lists as an optional peer dependency.
-- Python 3.11 or later, with the `tree-sitter` package 0.25, which the `core` extra of each Python package installs. Wheels are built for x64 Linux and x64 Windows (abi3); elsewhere the install builds from the source distribution and needs a C compiler.
+- Python 3.11 or later, with the `tree-sitter` package 0.25 or later; the `core` extra of each Python package installs a release matching `tree-sitter~=0.25`. Wheels are built for x64 Linux and x64 Windows (abi3); elsewhere the install builds from the source distribution and needs a C compiler.
 - Go 1.26 or later and cgo (a C compiler).
 - The npm packages ship prebuilt Node-API addons for x64 Linux and x64 Windows. On another platform, installation compiles the addon from source with `node-gyp`, which needs a C and C++ toolchain.
 

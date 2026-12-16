@@ -17,11 +17,10 @@ Tree-sitter grammar for MuleSoft DataWeave (`.dwl`).
 ```bash
 cargo add tree-sitter-dataweave
 npm install tree-sitter-dataweave
-pip install tree-sitter-dataweave
 go get github.com/alfpricot/tree-sitter-mulesoft@latest
 ```
 
-The Go package is `github.com/alfpricot/tree-sitter-mulesoft/dataweave/bindings/go`. The Python package and Go bindings are available starting with the first release after v1.0.2. The [repository README](https://github.com/alfpricot/tree-sitter-mulesoft#readme) has the requirements and usage.
+The Go package is `github.com/alfpricot/tree-sitter-mulesoft/dataweave/bindings/go`. The Go bindings are available starting with the first release after v1.0.2. The Python package is not on PyPI yet; until then, run `pip install ./dataweave` from a checkout of the repository. The [repository README](https://github.com/alfpricot/tree-sitter-mulesoft#readme) has the requirements and usage.
 
 ## License
 

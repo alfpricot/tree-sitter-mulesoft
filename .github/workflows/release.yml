@@ -12,8 +12,8 @@
 #                      then creates the GitHub Release. The private
 #                      workspace root is never published. The tag must point
 #                      at a commit on main whose Cargo.toml, package.json,
-#                      and tree-sitter.json versions match it in both
-#                      grammar directories; the shared release checks
+#                      tree-sitter.json, and pyproject.toml versions match it
+#                      in both grammar directories; the shared release checks
 #                      validate that before anything is published. GitHub
 #                      Packages requires an npm package name scoped to the
 #                      repository owner, so that job publishes under
@@ -34,8 +34,9 @@
 #                      for Linux and Windows and a source distribution are
 #                      published to PyPI while the repository variable
 #                      PUBLISH_PYPI is `true`. While it is, the crate and npm
-#                      publishes are skipped if that build fails, so a version
-#                      does not reach some registries and not others. The Go
+#                      publishes run only if that build succeeded or the tag has
+#                      no Python bindings, so a version does not reach some
+#                      registries and not others. The Go
 #                      bindings need no publish step: the v<version> tag is
 #                      the module version.
 #
@@ -46,7 +47,8 @@
 #                      relying on that event.
 #
 #                      gala writes every version file (both crates'
-#                      Cargo.toml, every package.json and tree-sitter.json)
+#                      Cargo.toml and pyproject.toml, every package.json and
+#                      tree-sitter.json)
 #                      and regenerates both parsers in the
 #                      release commit, so the publish jobs use the tagged
 #                      files as committed. Every publish step is safe to
@@ -138,7 +140,7 @@ jobs:
 
       # release-resolve reads .gala.toml from the grammar directory, where
       # there is none, so it checks only Cargo.toml there. These two checks
-      # cover each grammar's package.json and tree-sitter.json.
+      # cover each grammar's package.json, tree-sitter.json, and pyproject.toml.
       - name: Check the DataWeave version files agree
         uses: alfpricot/tree-sitter-tools/actions/versions@v1
         with:
@@ -301,7 +303,7 @@ jobs:
     # alone would use up the version on one registry while the npm publishes
     # are blocked.
     needs: [verify, prebuild, python-dist]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.prebuild.result == 'success' && (vars.PUBLISH_PYPI != 'true' || needs.python-dist.result != 'failure') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.prebuild.result == 'success' && (vars.PUBLISH_PYPI != 'true' || contains(fromJSON('["success","skipped"]'), needs.python-dist.result)) }}
     environment: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -365,7 +367,7 @@ jobs:
     # Every prebuild leg must succeed: a published version cannot be replaced,
     # so a rerun could never add the missing binaries to it.
     needs: [verify, prebuild, python-dist]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.prebuild.result == 'success' && (vars.PUBLISH_PYPI != 'true' || needs.python-dist.result != 'failure') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.prebuild.result == 'success' && (vars.PUBLISH_PYPI != 'true' || contains(fromJSON('["success","skipped"]'), needs.python-dist.result)) }}
     environment: publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -450,7 +452,7 @@ jobs:
     # Every prebuild leg must succeed: a published version cannot be replaced,
     # so a rerun could never add the missing binaries to it.
     needs: [verify, prebuild, python-dist]
-    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.prebuild.result == 'success' && (vars.PUBLISH_PYPI != 'true' || needs.python-dist.result != 'failure') }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.prebuild.result == 'success' && (vars.PUBLISH_PYPI != 'true' || contains(fromJSON('["success","skipped"]'), needs.python-dist.result)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
