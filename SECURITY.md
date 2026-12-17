@@ -23,7 +23,7 @@ Only the latest release receives fixes. A fix ships as a new release cut from `m
 ## Practices
 
 - No credentials in the repository: pull request checks scan the working tree and the Git history for secrets with Gitleaks, which redacts any finding from the log.
-- No stored registry tokens: crates.io, npm, and PyPI are published through trusted publishing, which exchanges the release job's OIDC token for short-lived credentials, from jobs in the `publish` environment. npm packages carry provenance when the release runs on the tag.
+- No stored registry tokens: crates.io, npm, and PyPI are published through trusted publishing, which exchanges the release job's OIDC token for short-lived credentials, from jobs in the `publish` environment (the `tree-sitter-raml` PyPI publish uses `publish-raml`). npm packages carry provenance when the release runs on the tag.
 - The release deploy key lives only in the `release` environment. The release job checks out without persisting a credential and hands the key to the one step that runs gala, which uses it for the release pushes only.
 - Parser files are generated from `grammar.js` and checked in CI, so a committed parser always matches its grammar source.
 - CI runs the RAML scanner's test under AddressSanitizer and UndefinedBehaviorSanitizer.
