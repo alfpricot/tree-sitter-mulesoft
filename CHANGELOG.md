@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 (2026-12-17)
+
+### Features
+
+* add Python and Go bindings for both grammars (#61)
+
+### Bug Fixes
+
+* **release:** publish each PyPI project from its own environment (#63)
+* **ci:** drop matrix expressions from job names (#59)
+* declare Node 24 or later and bring the docs in line (#58)
+
 ## 1.0.2 (2026-12-08)
 
 ### Bug Fixes
