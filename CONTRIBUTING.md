@@ -92,10 +92,10 @@ CI also does a few things a local run usually skips. It compiles the RAML scanne
 
 Releases are cut by gala from the Conventional Commit history when `dev` is promoted to `main`; do not bump versions or edit `CHANGELOG.md` by hand. The version lives in both crates' `Cargo.toml`, every `package.json`, every `tree-sitter.json`, and both `pyproject.toml` files, and a release bumps all of them and regenerates both parsers in the release commit. [docs/RELEASING.md](docs/RELEASING.md) has the full procedure. Publishing needs this repository setup:
 
-- Two environments, `release` and `publish`.
+- Three environments: `release`, `publish`, and `publish-raml` (only for the `tree-sitter-raml` PyPI publish).
 - The `RELEASE_DEPLOY_KEY` secret in the `release` environment (not at repository level), with a matching write deploy key that is a bypass actor on the `main` and `dev` rulesets and the `v*` tag ruleset. The `Gala release` workflow runs in that environment and passes the key only to the step that runs gala.
 - A trusted publisher on crates.io for `tree-sitter-dataweave` and for `tree-sitter-raml`, and on npm for the `tree-sitter-dataweave` and `tree-sitter-raml` packages, each naming this repository, the workflow file `release.yml`, and the environment `publish`. The `Release` workflow exchanges the job's OIDC token for short-lived publish credentials, so the current workflow reads no `CARGO_REGISTRY_TOKEN` or `NPM_TOKEN` secret. GitHub Packages uses the workflow's own token.
-- A trusted publisher on PyPI for each of the `tree-sitter-dataweave` and `tree-sitter-raml` projects, naming the same repository, workflow file, and environment (a pending publisher creates the project on its first release), and the repository variable `PUBLISH_PYPI` set to `true`. Set the variable only after both publishers exist.
+- A trusted publisher on PyPI for each of the `tree-sitter-dataweave` and `tree-sitter-raml` projects, naming the same repository and workflow file, with the environment `publish` for dataweave and `publish-raml` for raml, because PyPI refuses two pending publishers with identical settings (a pending publisher creates the project on its first release), and the repository variable `PUBLISH_PYPI` set to `true`. Set the variable only after both publishers exist.
 - Keep the `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN` repository secrets while a tag cut before this layout (v1.0.2 and earlier) may still need a re-run: the `release.yml` stored in each of those tags reads both. Delete them once no such tag can need one.
 
 ## Documentation

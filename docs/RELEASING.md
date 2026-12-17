@@ -54,9 +54,9 @@ It then runs these stages in order:
 
 ## Repository setup
 
-- Environments `release` and `publish`.
+- Environments `release`, `publish`, and `publish-raml` (the last is only for the `tree-sitter-raml` PyPI publish); `publish` and `publish-raml` both limit deployments to `v*` tags.
 - `RELEASE_DEPLOY_KEY` in the `release` environment, holding the private half of a write-access deploy key; the repository rulesets must let that key push `main` and `dev` and create `v*` tags.
 - A trusted publisher on crates.io for each crate (`tree-sitter-dataweave`, `tree-sitter-raml`) and on npm for each package (`tree-sitter-dataweave`, `tree-sitter-raml`), naming this repository, the workflow file `release.yml`, and the environment `publish`. Renaming either means updating every trusted publisher.
-- A trusted publisher on PyPI for each Python project, naming the same repository, workflow file, and environment, and the repository variable `PUBLISH_PYPI` set to `true`. Set the variable only after both publishers exist: a failed PyPI publish leaves that version on the other registries only until it is re-run.
+- A trusted publisher on PyPI for each Python project, naming the same repository and workflow file, with the environment `publish` for `tree-sitter-dataweave` and `publish-raml` for `tree-sitter-raml` (PyPI refuses two pending publishers with identical settings), and the repository variable `PUBLISH_PYPI` set to `true`. Set the variable only after both publishers exist: a failed PyPI publish leaves that version on the other registries only until it is re-run.
 - GitHub Packages uses the workflow's own `GITHUB_TOKEN`, both to publish the scoped npm copies and to install gala.
 - The `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN` repository secrets are read only by the `release.yml` of tags v1.0.2 and earlier. Keep them while one of those tags may need a re-run, then delete them.
