@@ -1,0 +1,5 @@
+{
+  "pythonPaths": [
+    "test/fixtures/msg-loan-payload.dwl"
+  ]
+}
