@@ -20,7 +20,7 @@ npm install tree-sitter-dataweave
 go get github.com/alfpricot/tree-sitter-mulesoft@latest
 ```
 
-The Go package is `github.com/alfpricot/tree-sitter-mulesoft/dataweave/bindings/go`. The Go bindings are available starting with the first release after v1.0.2. The Python package is not on PyPI yet; until then, run `pip install ./dataweave` from a checkout of the repository. The [repository README](https://github.com/alfpricot/tree-sitter-mulesoft#readme) has the requirements and usage.
+The Go package is `github.com/alfpricot/tree-sitter-mulesoft/dataweave/bindings/go`. The Go bindings are available starting with v1.1.0. Install the Python package with `pip install tree-sitter-dataweave` (or `tree-sitter-dataweave[core]` to pull in the tree-sitter runtime). The [repository README](https://github.com/alfpricot/tree-sitter-mulesoft#readme) has the requirements and usage.
 
 ## License
 

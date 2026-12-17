@@ -27,19 +27,19 @@ Node.js:
 npm install tree-sitter tree-sitter-dataweave tree-sitter-raml
 ```
 
-Go, available starting with the first release after v1.0.2:
+Go, available starting with v1.1.0:
 
 ```bash
 go get github.com/alfpricot/tree-sitter-mulesoft@latest
 ```
 
-Python. The packages are not on PyPI yet; until then, install from a checkout of this repository:
+Python, from PyPI:
 
 ```bash
-pip install './dataweave[core]' './raml[core]'
+pip install 'tree-sitter-dataweave[core]' 'tree-sitter-raml[core]'
 ```
 
-Each [GitHub Release](https://github.com/alfpricot/tree-sitter-mulesoft/releases) also carries a WASM build of each grammar (`tree-sitter-dataweave.wasm`, `tree-sitter-raml.wasm`) for `web-tree-sitter`, starting with the first release after v1.0.2.
+Each [GitHub Release](https://github.com/alfpricot/tree-sitter-mulesoft/releases) also carries a WASM build of each grammar (`tree-sitter-dataweave.wasm`, `tree-sitter-raml.wasm`) for `web-tree-sitter`, starting with v1.1.0.
 
 ### Requirements
 
